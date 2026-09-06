@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta
+      name="description"
+      content="Search local documents with transparent TF-IDF and BM25 ranking."
+    >
+    <title>Grounded Search</title>
+    <link rel="stylesheet" href="/assets/styles.css">
+    <script src="/assets/app.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#search-workspace">Skip to search</a>
+
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Grounded Search home">
+        <span class="brand-mark" aria-hidden="true">GS</span>
+        <span>
+          <strong>Grounded Search</strong>
+          <small>Local evidence console</small>
+        </span>
+      </a>
+      <div class="privacy-chip">
+        <span class="privacy-dot" aria-hidden="true"></span>
+        Loopback only · no models
+      </div>
+    </header>
+
+    <main class="workspace" id="search-workspace">
+      <aside class="corpus-panel" aria-labelledby="corpus-title">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">Corpus</p>
+            <h2 id="corpus-title">Index status</h2>
+          </div>
+          <span class="status-badge is-loading" id="index-status">Checking</span>
+        </div>
+
+        <div class="path-block">
+          <span>Watching</span>
+          <code id="documents-path">data/documents</code>
+        </div>
+
+        <dl class="stats" aria-label="Index statistics">
+          <div>
+            <dt>Sources</dt>
+            <dd id="source-count">—</dd>
+          </div>
+          <div>
+            <dt>Chunks</dt>
+            <dd id="chunk-count">—</dd>
+          </div>
+          <div>
+            <dt>Terms</dt>
+            <dd id="term-count">—</dd>
+          </div>
+        </dl>
+
+        <section class="upload-block" aria-labelledby="upload-title">
+          <div class="upload-heading">
+            <h3 id="upload-title">Add documents</h3>
+            <span>10 MB each</span>
+          </div>
+          <label class="file-picker" for="file-upload">
+            Choose files
+          </label>
+          <input
+            id="file-upload"
+            type="file"
+            accept=".txt,.md,.pdf,.docx"
+            multiple
+          >
+          <p class="file-selection" id="file-selection">
+            TXT, MD, PDF, or DOCX
+          </p>
+          <label class="overwrite-option">
+            <input id="overwrite-existing" type="checkbox">
+            Replace files with the same name
+          </label>
+          <button class="upload-button" id="upload-button" type="button" disabled>
+            Upload and rebuild
+          </button>
+        </section>
+
+        <div class="source-list-block">
+          <h3>Indexed files</h3>
+          <ul class="source-list" id="source-list">
+            <li class="muted">No index loaded yet.</li>
+          </ul>
+        </div>
+
+        <button class="secondary-button" id="rebuild-button" type="button">
+          <span aria-hidden="true">↻</span>
+          Rebuild local index
+        </button>
+
+        <p class="privacy-note">
+          Documents and search results stay on this computer. Rebuilding reads
+          the watched folder and atomically replaces the generated JSON index.
+        </p>
+      </aside>
+
+      <section class="search-panel" aria-labelledby="page-title">
+        <div class="intro">
+          <p class="eyebrow">Evidence search</p>
+          <h1 id="page-title">Find the passage. Keep the proof.</h1>
+          <p>
+            Search any indexed document collection. Results are original excerpts,
+            ranked with inspectable TF-IDF and BM25 scores.
+          </p>
+        </div>
+
+        <form class="search-form" id="search-form">
+          <label for="query">What are you looking for?</label>
+          <div class="query-row">
+            <input
+              id="query"
+              name="query"
+              type="search"
+              autocomplete="off"
+              placeholder="e.g. projects using Python and SQL"
+              required
+            >
+            <button class="primary-button" id="search-button" type="submit">
+              Search evidence
+            </button>
+          </div>
+
+          <div class="search-options">
+            <label>
+              Results
+              <select id="result-limit" name="limit">
+                <option value="3">3</option>
+                <option value="5" selected>5</option>
+                <option value="10">10</option>
+              </select>
+            </label>
+            <label>
+              Minimum score
+              <input
+                id="minimum-score"
+                name="minimum-score"
+                type="number"
+                min="0"
+                max="1"
+                step="0.05"
+                value="0"
+              >
+            </label>
+            <span class="formula-note">45% TF-IDF · 55% BM25</span>
+          </div>
+        </form>
+
+        <div class="message" id="message" role="status" aria-live="polite"></div>
+
+        <section class="results-region" aria-labelledby="results-title">
+          <div class="results-heading">
+            <div>
+              <p class="eyebrow">Ranked excerpts</p>
+              <h2 id="results-title">Search results</h2>
+            </div>
+            <span id="result-count">0 results</span>
+          </div>
+          <div class="results" id="results">
+            <div class="empty-state">
+              <span class="empty-index" aria-hidden="true">01</span>
+              <h3>Evidence will appear here</h3>
+              <p>
+                Build the index, then search using terms likely to appear in your
+                source documents. No answer will be generated or inferred.
+              </p>
+            </div>
+          </div>
+        </section>
+      </section>
+    </main>
+
+    <footer>
+      <span>Grounded Search</span>
+      <span>Deterministic retrieval · source-first output</span>
+    </footer>
+  </body>
+</html>

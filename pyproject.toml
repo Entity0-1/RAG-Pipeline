@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "grounded-search"
+version = "0.1.0"
+description = "A model-free, local document retrieval pipeline built for learning."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "pypdf>=5.0,<7.0",
+    "python-docx>=1.1,<2.0",
+]
+
+[project.scripts]
+grounded-search = "grounded_search.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+grounded_search = ["web_assets/*.html", "web_assets/*.css", "web_assets/*.js"]

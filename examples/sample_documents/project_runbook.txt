@@ -1,0 +1,15 @@
+Fictional Project Runbook
+
+This example describes an imaginary service and exists only for demonstrating
+general-purpose document retrieval.
+
+Deployments begin after the continuous-integration workflow passes unit and
+integration tests. The release image is stored in the internal container
+registry and promoted to the staging environment.
+
+If API latency increases, inspect PostgreSQL query duration and the application
+request histogram. Roll back the latest Kubernetes deployment when the error
+rate remains above five percent for ten minutes.
+
+The on-call engineer records the incident timeline, customer impact, contributing
+factors, and follow-up actions. Follow-up work must include an owner and due date.
