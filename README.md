@@ -42,7 +42,7 @@ added later without rewriting ingestion or search.
 - Produce deterministic results that can be tested without network access.
 - Support any document collection, not only software-engineering resumes.
 
-## Planned project layout
+## Project layout
 
 ```text
 .
