@@ -89,7 +89,19 @@ file followed by atomic replacement, which protects an older valid index if a
 rebuild is interrupted. Loading validates the file format, schema version,
 tokenizer version, summary statistics, chunks, and postings.
 
-## 5. Calculate TF-IDF cosine similarity
+## 5. Establish a keyword baseline
+
+`retrieval.py` includes an exact keyword-coverage scorer for evaluation. It
+deduplicates the query terms, gives each an equal share of one point, and awards
+that share to every chunk containing the term. Unknown terms remain in the
+denominator. A chunk therefore scores 1.0 only when it contains every unique
+query keyword.
+
+This deliberately simple method is a baseline, not the default production
+ranking. It answers an important evaluation question: do TF-IDF, BM25, and the
+hybrid ranker improve on straightforward term overlap?
+
+## 6. Calculate TF-IDF cosine similarity
 
 TF-IDF rewards a term when it appears in a chunk but not in many other chunks.
 Grounded Search uses these values:
@@ -114,7 +126,7 @@ cosine = dot(query, chunk) / (length(query) × length(chunk))
 The result ranges from zero to one for these non-negative vectors. Zero means no
 shared direction; one means identical term proportions.
 
-## 6. Calculate BM25 relevance
+## 7. Calculate BM25 relevance
 
 BM25 separately scores matching query terms. For each term it considers:
 
@@ -136,7 +148,7 @@ term score = IDF × (frequency × (k1 + 1))
 `k1` controls how quickly repeated terms stop adding value. `b` controls how
 strongly chunk length changes the score.
 
-## 7. Combine and rank
+## 8. Combine and rank
 
 `retrieval.py` divides each method's scores by that method's maximum score. This
 puts both on a zero-to-one scale for the current query. The default final score
@@ -154,7 +166,7 @@ Every result includes the combined score, raw component scores, matched terms,
 unchanged excerpt, chunk ID, and citation. If no indexed terms match, the system
 returns no evidence. It never substitutes or invents text.
 
-## 8. Use the pipeline
+## 9. Use the pipeline
 
 `pipeline.py` defines three application operations:
 
@@ -166,7 +178,9 @@ search_corpus  -> load, rank, and return cited evidence
 
 `cli.py` exposes those operations as terminal commands. `web.py` exposes the same
 operations to the local browser interface, so neither interface implements its
-own retrieval algorithm.
+own retrieval algorithm. Retrieved `SearchResult` values contain the original
+chunk, citation, matched terms, and component scores; a separate chatbot can use
+those values as context without changing this retrieval layer.
 
 The web server binds only to `127.0.0.1`. It does not accept source paths from the
 browser, refuses cross-origin state-changing requests, limits request size, and
@@ -191,12 +205,56 @@ cannot destroy a valid document. Uploads and index builds share a lock, which
 prevents a rebuild from observing a partially written file. After a browser batch
 finishes, the interface requests one complete index rebuild.
 
-## 9. What the tests prove
+## 10. Evaluate and benchmark retrieval
+
+`evaluation.py` compares a ranked list with human-authored relevance judgments.
+Grades above zero count as relevant for the binary metrics, while nDCG preserves
+the full zero-to-three relevance scale:
+
+```text
+Precision@K = relevant results in the first K / K
+Recall@K    = relevant results in the first K / all relevant results
+MRR@K       = 1 / rank of the first relevant result
+DCG@K       = sum((2^grade - 1) / log2(rank + 1))
+nDCG@K      = actual DCG / ideal DCG
+```
+
+Metrics are calculated per query and then macro-averaged so each query has equal
+weight. A fixed K is used in the precision denominator; returning fewer results
+does not receive credit for the empty ranks.
+
+`benchmark_data/general_software_engineering.json` contains 32 synthetic
+documents, 35 queries, and explicit graded judgments. It includes close-topic
+distractors and paraphrases that can defeat exact lexical matching. Stable
+document IDs connect judgments to results without depending on generated chunk
+hashes.
+
+`benchmarking.py` loads and validates that versioned dataset, builds one-chunk
+benchmark documents, and runs keyword, TF-IDF, BM25, and hybrid retrieval against
+the same cases. It preserves each ranking as well as the aggregate metrics.
+
+`benchmark_runner.py` adds efficiency measurements:
+
+- index build time uses a high-resolution monotonic clock;
+- serialized size comes from an index written by the real storage layer;
+- median and nearest-rank p95 query latency use repeated searches against an
+  already-built in-memory index;
+- peak traced memory covers one index build and one complete query sweep;
+- the JSON report records Python and platform information, settings, aggregate
+  scores, individual rankings, and per-query metrics.
+
+Python's traced-memory value covers Python-managed allocations rather than total
+operating-system process memory. Build time excludes index serialization, and
+query timing excludes dataset loading and index construction. These boundaries
+keep each number specific and reproducible.
+
+## 11. What the tests prove
 
 The standard-library test suite covers each stage independently and then repeats
 the entire lifecycle using temporary documents and a real loopback HTTP server.
-The mathematical tests compare TF-IDF and BM25 output with hand-calculated
-expected values.
+The mathematical tests compare keyword, TF-IDF, BM25, DCG, and nDCG output with
+hand-calculated expected values. Benchmark tests also pin expected recall on the
+included dataset, validate report serialization, and run the CLI end to end.
 
 The HTTP tests also verify successful upload-to-search behavior, collision and
 overwrite handling, path-traversal rejection, extension filtering, and the rule
@@ -204,9 +262,10 @@ that malformed content cannot replace an existing document.
 
 Deterministic tests do not prove that every query will feel semantically perfect.
 They prove that the documented lexical algorithm behaves consistently and that
-loading, citations, storage, interfaces, and error handling work together.
+loading, citations, storage, evaluation, reporting, interfaces, and error
+handling work together.
 
-## 10. Limitations
+## 12. Limitations
 
 - Synonyms do not match automatically: `frontend` and `user interface` only
   relate when the source/query share terms.
@@ -215,6 +274,8 @@ loading, citations, storage, interfaces, and error handling work together.
 - Exact excerpts are returned instead of synthesized answers.
 - Rebuilding currently processes the whole corpus rather than updating only
   changed files.
+- The included benchmark is synthetic and judged by the project author; broader
+  claims require larger domain-specific datasets and independent judgments.
 
 These constraints are intentional and visible. A future semantic or generative
 component can be added behind a separate interface without changing the trusted

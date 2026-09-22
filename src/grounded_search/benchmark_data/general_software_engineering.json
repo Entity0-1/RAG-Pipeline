@@ -1,0 +1,458 @@
+{
+  "schema_version": 1,
+  "name": "General software engineering retrieval challenge",
+  "description": "A synthetic, manually judged corpus with overlapping engineering topics, lexical distractors, and paraphrased questions for comparing retrieval strategies.",
+  "documents": [
+    {
+      "id": "api-authentication",
+      "title": "API authentication and authorization",
+      "text": "The service protects REST API endpoints with OAuth access tokens. Short-lived access tokens use scopes for authorization, while refresh tokens obtain new credentials without another login. Validate the issuer, audience, signature, expiration, and required scope before accepting a request. Revoke compromised refresh tokens and keep authentication failures out of detailed client responses."
+    },
+    {
+      "id": "database-recovery",
+      "title": "PostgreSQL backup and recovery",
+      "text": "PostgreSQL recovery uses nightly base backups plus archived write-ahead log files. To restore the database to a specific time, recover the latest valid base backup, configure the WAL archive, and set the recovery target timestamp. Test restoration regularly and record recovery point and recovery time objectives. A backup is not trustworthy until a restore drill succeeds."
+    },
+    {
+      "id": "deployment-rollback",
+      "title": "Kubernetes deployment rollback",
+      "text": "A Kubernetes release uses a rolling deployment with readiness probes and a versioned container image. If error rate or latency crosses the release threshold, stop promotion and roll back to the previous ReplicaSet. Confirm pod health, schema compatibility, and traffic recovery. Blue-green releases can switch traffic back to the stable environment without rebuilding the image."
+    },
+    {
+      "id": "frontend-accessibility",
+      "title": "Accessible web interfaces",
+      "text": "Accessible web interfaces begin with semantic HTML, associated form labels, descriptive headings, and sufficient color contrast. Every interactive control must support keyboard navigation with a visible focus indicator. Use ARIA only when native elements cannot express the behavior. Test dialogs, errors, and dynamic updates with a screen reader and automated accessibility checks."
+    },
+    {
+      "id": "incident-response",
+      "title": "Production incident response",
+      "text": "The on-call engineer starts incident response by confirming customer impact, assigning an incident commander, and opening a timeline. Triage uses recent deployments, logs, metrics, and traces. Mitigation may include disabling a feature, reducing traffic, or rolling back a release. After recovery, document contributing factors, corrective actions, owners, and deadlines in a blameless review."
+    },
+    {
+      "id": "automated-testing",
+      "title": "Reliable automated tests",
+      "text": "A balanced test suite uses fast unit tests for isolated behavior, integration tests for database and service boundaries, and a smaller number of end-to-end tests for critical workflows. Pytest fixtures should create deterministic state. Replace unreliable network dependencies with controlled fakes, but avoid mocks that duplicate implementation details. Track flaky tests and code coverage trends separately."
+    },
+    {
+      "id": "redis-caching",
+      "title": "Redis caching strategy",
+      "text": "Redis reduces repeated database work by caching expensive query results under versioned keys. Each entry receives a time to live so stale data eventually expires. Writes invalidate or refresh affected keys. Monitor cache hit rate, memory pressure, and eviction behavior. Use request coalescing or randomized expiration to prevent a cache stampede after popular keys expire."
+    },
+    {
+      "id": "data-pipelines",
+      "title": "Batch data pipeline operations",
+      "text": "An Airflow workflow schedules batch ETL jobs that extract source records, validate their schema, transform fields, and load partitioned warehouse tables. Tasks use bounded retries with exponential backoff and publish row counts for observability. Idempotent loads make reruns safe after partial failure. Quarantine invalid records instead of silently dropping them."
+    },
+    {
+      "id": "service-observability",
+      "title": "Service observability",
+      "text": "Service observability combines structured logs, RED metrics, distributed traces, and actionable alerts. OpenTelemetry propagates trace context between services. Dashboards display request rate, error rate, and latency percentiles such as p95 and p99. Alert on symptoms that affect users, then connect traces to slow spans and relevant logs during diagnosis."
+    },
+    {
+      "id": "secrets-management",
+      "title": "Production secrets management",
+      "text": "Production credentials belong in a secrets manager rather than source control or container images. Applications receive the minimum permissions required through short-lived identities. Rotate database passwords, API keys, and certificates on a tested schedule. Audit secret access, revoke exposed credentials, and separate development from production environments using least-privilege policies."
+    },
+    {
+      "id": "performance-analysis",
+      "title": "Application performance analysis",
+      "text": "Investigate a slow application by measuring before changing code. CPU profiles reveal expensive functions, while database query plans expose table scans, missing indexes, and poor joins. Load tests establish throughput and latency percentiles under controlled traffic. Optimize the verified bottleneck, repeat the measurement, and compare resource usage to the baseline."
+    },
+    {
+      "id": "message-processing",
+      "title": "Reliable message processing",
+      "text": "Kafka consumers should tolerate duplicate delivery by making message handling idempotent. Store a processed event identifier or use a naturally idempotent database update before committing the offset. Send repeatedly failing events to a dead-letter topic with diagnostic context. Monitor consumer lag, rebalance frequency, retry volume, and processing latency."
+    },
+    {
+      "id": "api-rate-limiting",
+      "title": "API rate limiting",
+      "text": "Protect public API routes with per-client request budgets. A token bucket permits short bursts while enforcing a sustained rate. Return HTTP 429 with a retry-after hint when a caller exceeds its allowance. Track rate-limit rejections separately from server errors, and choose limits that do not penalize legitimate batch traffic. Authentication identifies the caller but does not itself control request volume."
+    },
+    {
+      "id": "session-revocation",
+      "title": "User sessions and revocation",
+      "text": "A browser session can remain active after a password change unless the server invalidates existing session identifiers. Store a session version or revocation timestamp alongside the account. Check it on every authenticated request, expire old cookies, and require login again on compromised devices. Token signature validation alone does not revoke an already issued session."
+    },
+    {
+      "id": "schema-migrations",
+      "title": "Zero-downtime database schema migrations",
+      "text": "Change a busy database schema with an expand-and-contract migration. Add a nullable column first, deploy code that reads both versions, backfill rows in bounded batches, and only later enforce constraints or remove the old column. Avoid long table locks. A deployment rollback must remain compatible with both schema versions until the contract step completes."
+    },
+    {
+      "id": "feature-flags",
+      "title": "Feature flag rollout",
+      "text": "Release a new feature behind a server-controlled flag so it can be enabled for a small cohort before general availability. Record exposure and business metrics. If the feature causes failures, disable the flag immediately without rebuilding or redeploying the application. Remove stale flags after a successful rollout to avoid permanent branching complexity."
+    },
+    {
+      "id": "ci-pipeline",
+      "title": "Continuous integration pipeline",
+      "text": "A continuous integration pipeline installs pinned dependencies, runs formatting and unit tests, scans the artifact, and publishes a versioned build only when checks pass. Cache dependencies rather than mutable build outputs. Keep secrets out of pull-request jobs from untrusted forks. Reproduce failures with the same runtime and lockfile used in CI."
+    },
+    {
+      "id": "contract-testing",
+      "title": "Service contract testing",
+      "text": "Consumer-driven contract tests verify that a provider preserves the request and response shapes required by clients. Run contracts in CI before releasing an API change. A green unit test does not prove that a renamed JSON field remains compatible with deployed consumers. Version or deprecate incompatible fields and publish the migration window."
+    },
+    {
+      "id": "cache-consistency",
+      "title": "Cache consistency after writes",
+      "text": "When a record changes, a cached representation may show old data until its expiration. Use explicit invalidation after a successful database commit, or write through to the cache when the consistency requirement is strict. Versioned keys can separate incompatible shapes. Test races between concurrent readers and writers, and decide whether stale reads are acceptable for each endpoint."
+    },
+    {
+      "id": "queue-backpressure",
+      "title": "Queue backpressure and worker capacity",
+      "text": "When producers publish faster than workers consume, queue depth and oldest-message age increase. Backpressure can slow producers, while autoscaling adds consumers up to the database capacity limit. Bound retries so failing tasks do not starve healthy work. Watch throughput, consumer lag, and saturation together; adding workers alone can move the bottleneck downstream."
+    },
+    {
+      "id": "data-quality",
+      "title": "Data quality checks",
+      "text": "Validate incoming datasets for missing identifiers, duplicate rows, schema drift, and unexpected changes in row counts. Compare source and destination totals after each load. Route invalid records to quarantine with reasons, then alert the owning team. A completed batch job can still publish incorrect analytics if quality checks only confirm that the process exited successfully."
+    },
+    {
+      "id": "trace-sampling",
+      "title": "Distributed trace sampling",
+      "text": "Sampling controls the storage cost of distributed traces. Head sampling chooses early and can miss rare failures; tail sampling decides after a request finishes and can retain error or slow traces. Propagate trace context across asynchronous boundaries. Check sampling policy before assuming that a missing span means a service never ran."
+    },
+    {
+      "id": "key-rotation",
+      "title": "Encryption key rotation",
+      "text": "Rotate encryption keys by assigning each ciphertext a key version. New writes use the active key while readers can temporarily decrypt older versions. Re-encrypt stored data in batches, verify completion, and retire the old key only after all dependent services have updated. Keep encryption keys in a dedicated key-management service with audited access."
+    },
+    {
+      "id": "network-timeouts",
+      "title": "Network timeout and retry design",
+      "text": "A service calling another service needs connection and request timeouts rather than waiting forever. Retry only transient failures, use exponential backoff with jitter, and enforce a total deadline. Circuit breakers reduce pressure on an unhealthy dependency. Non-idempotent operations require an idempotency key before retries are safe."
+    },
+    {
+      "id": "memory-leaks",
+      "title": "Diagnosing memory growth",
+      "text": "A process whose memory usage rises after each request may retain references in an unbounded cache, event listener, or background task. Compare heap snapshots over time, inspect object counts, and reproduce the growth under steady traffic. Increasing the container memory limit can postpone a crash but does not remove retained allocations."
+    },
+    {
+      "id": "api-pagination",
+      "title": "Stable API pagination",
+      "text": "Offset pagination can skip or duplicate records when new rows arrive between page requests. Cursor pagination uses a stable sort key and the last seen identifier to continue from a known position. Include deterministic tie breaking, bound page size, and document whether deleted records or changing filters can affect navigation."
+    },
+    {
+      "id": "event-schema-evolution",
+      "title": "Event schema evolution",
+      "text": "Event producers and consumers often deploy independently. Add optional fields before requiring them, preserve old field names during a migration window, and test backward and forward compatibility. A schema registry can reject breaking event changes. Replaying archived events requires consumers that still understand older payload versions."
+    },
+    {
+      "id": "infrastructure-drift",
+      "title": "Infrastructure as code drift",
+      "text": "Terraform plans reveal differences between declared infrastructure and live cloud resources. A manual console edit creates drift even if the application still works. Review the plan, import or reconcile the changed resource, and apply through the normal approval workflow. Lock state during changes and avoid placing credentials in Terraform state or source files."
+    },
+    {
+      "id": "webhook-delivery",
+      "title": "Webhook delivery and retries",
+      "text": "Webhook senders should sign each delivery, set a timeout, and retry temporary failures with backoff. Receivers verify the signature and use a stable delivery ID to reject duplicate processing. Return a success status only after durable acceptance. A dead-letter queue and replay tool help recover callbacks that repeatedly fail."
+    },
+    {
+      "id": "distributed-locks",
+      "title": "Distributed lock safety",
+      "text": "A distributed lock coordinates workers that might otherwise perform the same scheduled job. Use a bounded lease and fencing token so an expired owner cannot write after a replacement takes over. Handle process pauses and network partitions. An ordinary mutex inside one process cannot protect a job running on several machines."
+    },
+    {
+      "id": "search-index-refresh",
+      "title": "Search index refresh",
+      "text": "A document search index can become stale when source files change but the index is not rebuilt. Record source checksums, rebuild changed documents, and atomically publish a new index snapshot. Keep the old snapshot available until the new one validates. Query ranking improvements do not help if the indexed content itself is outdated."
+    },
+    {
+      "id": "api-input-validation",
+      "title": "API input validation",
+      "text": "Validate API request bodies before performing side effects. Reject unknown enum values, malformed dates, and fields that exceed size limits with clear client errors. Normalize only well-defined formats; do not silently reinterpret invalid input. Parameterized database queries prevent injection after validation. Authentication answers who may call an endpoint, while validation checks whether its payload is acceptable."
+    }
+  ],
+  "queries": [
+    {
+      "id": "oauth-token-validation",
+      "query": "validate OAuth access token scopes and expiration",
+      "relevance": {
+        "api-authentication": 3,
+        "secrets-management": 1
+      }
+    },
+    {
+      "id": "postgres-point-in-time",
+      "query": "restore PostgreSQL backup to a specific time with WAL",
+      "relevance": {
+        "database-recovery": 3
+      }
+    },
+    {
+      "id": "failed-kubernetes-release",
+      "query": "roll back a failed Kubernetes deployment after high error rate",
+      "relevance": {
+        "deployment-rollback": 3,
+        "incident-response": 2
+      }
+    },
+    {
+      "id": "keyboard-screen-reader",
+      "query": "keyboard navigation focus indicators and screen reader testing",
+      "relevance": {
+        "frontend-accessibility": 3,
+        "automated-testing": 1
+      }
+    },
+    {
+      "id": "test-isolation",
+      "query": "pytest unit tests with deterministic fixtures and controlled fakes",
+      "relevance": {
+        "automated-testing": 3
+      }
+    },
+    {
+      "id": "stale-cache",
+      "query": "expire stale Redis cache keys and prevent a cache stampede",
+      "relevance": {
+        "redis-caching": 3
+      }
+    },
+    {
+      "id": "retry-etl",
+      "query": "retry failed Airflow ETL tasks without duplicate warehouse rows",
+      "relevance": {
+        "data-pipelines": 3,
+        "message-processing": 1
+      }
+    },
+    {
+      "id": "diagnose-latency",
+      "query": "diagnose slow service latency using p95 traces and logs",
+      "relevance": {
+        "service-observability": 3,
+        "performance-analysis": 2,
+        "incident-response": 1
+      }
+    },
+    {
+      "id": "rotate-credentials",
+      "query": "rotate exposed production database credentials with least privilege",
+      "relevance": {
+        "secrets-management": 3,
+        "api-authentication": 1
+      }
+    },
+    {
+      "id": "duplicate-events",
+      "query": "prevent duplicate Kafka message processing and handle poison events",
+      "relevance": {
+        "message-processing": 3,
+        "data-pipelines": 1
+      }
+    },
+    {
+      "id": "api-burst-rejected",
+      "query": "Why do clients receive HTTP 429 during short traffic bursts?",
+      "relevance": {
+        "api-rate-limiting": 3,
+        "network-timeouts": 1
+      }
+    },
+    {
+      "id": "sign-out-stolen-device",
+      "query": "How can we force a stolen device to sign in again after a password change?",
+      "relevance": {
+        "session-revocation": 3,
+        "api-authentication": 1
+      }
+    },
+    {
+      "id": "online-column-migration",
+      "query": "Add a database column without blocking production writes or breaking rollback",
+      "relevance": {
+        "schema-migrations": 3,
+        "deployment-rollback": 1
+      }
+    },
+    {
+      "id": "disable-release-without-deploy",
+      "query": "Turn off a faulty feature immediately without another deployment",
+      "relevance": {
+        "feature-flags": 3,
+        "deployment-rollback": 1,
+        "incident-response": 1
+      }
+    },
+    {
+      "id": "ci-only-failure",
+      "query": "Tests pass on my laptop but fail in the build job after dependencies change",
+      "relevance": {
+        "ci-pipeline": 3,
+        "automated-testing": 2
+      }
+    },
+    {
+      "id": "breaking-json-field",
+      "query": "Renamed response field passes unit tests but breaks deployed API clients",
+      "relevance": {
+        "contract-testing": 3,
+        "event-schema-evolution": 1,
+        "automated-testing": 1
+      }
+    },
+    {
+      "id": "old-value-after-write",
+      "query": "Users see an outdated value just after editing a record",
+      "relevance": {
+        "cache-consistency": 3,
+        "redis-caching": 2,
+        "search-index-refresh": 1
+      }
+    },
+    {
+      "id": "growing-work-backlog",
+      "query": "Jobs arrive faster than workers can finish them and queue age keeps rising",
+      "relevance": {
+        "queue-backpressure": 3,
+        "message-processing": 2,
+        "network-timeouts": 1
+      }
+    },
+    {
+      "id": "etl-success-wrong-count",
+      "query": "Nightly ETL succeeds but the analytics table has missing and duplicate rows",
+      "relevance": {
+        "data-quality": 3,
+        "data-pipelines": 2
+      }
+    },
+    {
+      "id": "missing-failure-spans",
+      "query": "Error requests have no trace spans even though instrumentation is installed",
+      "relevance": {
+        "trace-sampling": 3,
+        "service-observability": 2
+      }
+    },
+    {
+      "id": "retire-old-cipher-key",
+      "query": "Replace an old encryption key without losing access to stored ciphertext",
+      "relevance": {
+        "key-rotation": 3,
+        "secrets-management": 1
+      }
+    },
+    {
+      "id": "retry-slow-dependency",
+      "query": "A slow downstream service hangs requests; when should calls time out and retry?",
+      "relevance": {
+        "network-timeouts": 3,
+        "service-observability": 1,
+        "incident-response": 1
+      }
+    },
+    {
+      "id": "memory-rises-after-requests",
+      "query": "Container memory climbs after every request until the process is killed",
+      "relevance": {
+        "memory-leaks": 3,
+        "performance-analysis": 2
+      }
+    },
+    {
+      "id": "repeated-items-on-next-page",
+      "query": "New rows make customers see repeated items on the next API page",
+      "relevance": {
+        "api-pagination": 3,
+        "api-input-validation": 1
+      }
+    },
+    {
+      "id": "event-rename-breaks-consumer",
+      "query": "An event field rename breaks an older consumer during a staggered rollout",
+      "relevance": {
+        "event-schema-evolution": 3,
+        "contract-testing": 2,
+        "schema-migrations": 1
+      }
+    },
+    {
+      "id": "manual-cloud-change",
+      "query": "Someone changed a cloud resource in the console and the next Terraform plan differs",
+      "relevance": {
+        "infrastructure-drift": 3,
+        "secrets-management": 1
+      }
+    },
+    {
+      "id": "duplicate-payment-callback",
+      "query": "A payment callback is delivered twice after an HTTP timeout",
+      "relevance": {
+        "webhook-delivery": 3,
+        "message-processing": 2,
+        "network-timeouts": 1
+      }
+    },
+    {
+      "id": "two-workers-same-job",
+      "query": "Two machines start the same scheduled task after a worker pauses",
+      "relevance": {
+        "distributed-locks": 3,
+        "queue-backpressure": 1
+      }
+    },
+    {
+      "id": "changed-file-not-searchable",
+      "query": "A document was updated but search still returns the older content",
+      "relevance": {
+        "search-index-refresh": 3,
+        "cache-consistency": 2
+      }
+    },
+    {
+      "id": "bad-request-fields",
+      "query": "Reject invalid enum values and malformed dates before an API write",
+      "relevance": {
+        "api-input-validation": 3,
+        "contract-testing": 1
+      }
+    },
+    {
+      "id": "sensitive-key-versus-login",
+      "query": "Rotate leaked database credentials without forcing every user to log in",
+      "relevance": {
+        "secrets-management": 3,
+        "session-revocation": 1,
+        "key-rotation": 1
+      }
+    },
+    {
+      "id": "stale-versus-slow-cache",
+      "query": "The cache is fast but it serves old records after a write",
+      "relevance": {
+        "cache-consistency": 3,
+        "redis-caching": 2,
+        "search-index-refresh": 1
+      }
+    },
+    {
+      "id": "rate-versus-latency",
+      "query": "An API client is blocked after too many calls, not because requests are slow",
+      "relevance": {
+        "api-rate-limiting": 3,
+        "performance-analysis": 1
+      }
+    },
+    {
+      "id": "synonym-undo-release",
+      "query": "Undo a bad software shipment without producing a new artifact",
+      "relevance": {
+        "deployment-rollback": 3,
+        "feature-flags": 2,
+        "incident-response": 1
+      }
+    },
+    {
+      "id": "synonym-find-bottleneck",
+      "query": "Which component is consuming the most processor time?",
+      "relevance": {
+        "performance-analysis": 3,
+        "service-observability": 1,
+        "memory-leaks": 1
+      }
+    }
+  ]
+}

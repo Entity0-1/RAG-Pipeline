@@ -1,4 +1,4 @@
-"""Rank indexed chunks with model-free TF-IDF and BM25 scoring."""
+"""Rank indexed chunks with model-free keyword, TF-IDF, and BM25 scoring."""
 
 from __future__ import annotations
 
@@ -134,6 +134,26 @@ def tfidf_scores(index: SearchIndex, query: str) -> tuple[float, ...]:
         raise ValueError("Query must contain at least one searchable term")
     known_terms = [term for term in query_terms if term in index.postings]
     return _tfidf_scores(index, known_terms)
+
+
+def keyword_scores(index: SearchIndex, query: str) -> tuple[float, ...]:
+    """Return exact keyword coverage for every indexed chunk.
+
+    Each unique query term contributes an equal share of the score. Unknown
+    query terms stay in the denominator, so a document receives a perfect score
+    only when it contains every requested keyword.
+    """
+
+    query_terms = tuple(dict.fromkeys(tokenize(query)))
+    if not query_terms:
+        raise ValueError("Query must contain at least one searchable term")
+
+    scores = [0.0] * index.document_count
+    term_weight = 1.0 / len(query_terms)
+    for term in query_terms:
+        for posting in index.postings.get(term, ()):
+            scores[posting.document_index] += term_weight
+    return tuple(scores)
 
 
 def bm25_scores(

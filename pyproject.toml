@@ -20,4 +20,9 @@ grounded-search = "grounded_search.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-grounded_search = ["web_assets/*.html", "web_assets/*.css", "web_assets/*.js"]
+grounded_search = [
+    "benchmark_data/*.json",
+    "web_assets/*.html",
+    "web_assets/*.css",
+    "web_assets/*.js",
+]

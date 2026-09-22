@@ -1,12 +1,23 @@
 """Tests for command behavior and user-facing terminal output."""
 
 import io
+import json
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
 from grounded_search.cli import build_parser, main
+
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+SHIPPED_BENCHMARK = (
+    PROJECT_ROOT
+    / "src"
+    / "grounded_search"
+    / "benchmark_data"
+    / "general_software_engineering.json"
+)
 
 
 class CliTests(unittest.TestCase):
@@ -118,6 +129,34 @@ class CliTests(unittest.TestCase):
         self.assertEqual(exit_code, 2)
         self.assertEqual(output, "")
         self.assertIn("error: Index does not exist", error)
+
+    def test_benchmark_command_prints_comparison_and_writes_json(self) -> None:
+        report_path = self.root / "reports" / "benchmark.json"
+
+        exit_code, output, error = self.run_cli(
+            "benchmark",
+            "--dataset",
+            str(SHIPPED_BENCHMARK),
+            "--runs",
+            "1",
+            "--warmup-runs",
+            "0",
+            "--output",
+            str(report_path),
+        )
+
+        self.assertEqual(exit_code, 0, error)
+        self.assertEqual(error, "")
+        self.assertIn("Benchmark: General software engineering retrieval challenge", output)
+        self.assertIn("Index build time:", output)
+        self.assertIn("Peak traced Python memory:", output)
+        self.assertIn("Strategy", output)
+        self.assertIn("keyword", output)
+        self.assertIn("hybrid", output)
+        self.assertIn(f"JSON report written to: {report_path}", output)
+        payload = json.loads(report_path.read_text(encoding="utf-8"))
+        self.assertEqual(payload["format"], "grounded-search-benchmark")
+        self.assertEqual(len(payload["strategies"]), 4)
 
     def test_serve_command_accepts_local_configuration(self) -> None:
         arguments = build_parser().parse_args(

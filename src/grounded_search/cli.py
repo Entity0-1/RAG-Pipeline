@@ -1,4 +1,4 @@
-"""Command-line interface for building, inspecting, and searching a corpus."""
+"""Command-line interface for local retrieval and reproducible benchmarks."""
 
 from __future__ import annotations
 
@@ -8,6 +8,8 @@ import textwrap
 from collections.abc import Sequence
 from pathlib import Path
 
+from .benchmark_runner import BenchmarkReport, run_benchmark, write_report
+from .benchmarking import DEFAULT_BENCHMARK_PATH, load_benchmark
 from .chunking import DEFAULT_MAX_WORDS, DEFAULT_OVERLAP_WORDS
 from .loaders import DocumentLoadError, SUPPORTED_EXTENSIONS
 from .pipeline import (
@@ -136,6 +138,42 @@ def build_parser() -> argparse.ArgumentParser:
     )
     inspect_command.set_defaults(handler=_handle_inspect)
 
+    benchmark_command = commands.add_parser(
+        "benchmark",
+        help="compare retrieval quality and efficiency",
+        formatter_class=argparse.ArgumentDefaultsHelpFormatter,
+    )
+    benchmark_command.add_argument(
+        "--dataset",
+        type=Path,
+        default=DEFAULT_BENCHMARK_PATH,
+        help="versioned benchmark JSON file",
+    )
+    benchmark_command.add_argument(
+        "--cutoff",
+        type=int,
+        default=3,
+        help="ranking depth used for quality metrics",
+    )
+    benchmark_command.add_argument(
+        "--runs",
+        type=int,
+        default=50,
+        help="measured search runs per query and strategy",
+    )
+    benchmark_command.add_argument(
+        "--warmup-runs",
+        type=int,
+        default=5,
+        help="unmeasured warmup runs per query and strategy",
+    )
+    benchmark_command.add_argument(
+        "--output",
+        type=Path,
+        help="optional destination for the complete JSON report",
+    )
+    benchmark_command.set_defaults(handler=_handle_benchmark)
+
     serve_command = commands.add_parser(
         "serve",
         help="run the local browser interface",
@@ -253,6 +291,76 @@ def _handle_inspect(arguments: argparse.Namespace) -> int:
     for source in summary.sources:
         print(f"  - {source}")
     return 0
+
+
+def _handle_benchmark(arguments: argparse.Namespace) -> int:
+    dataset = load_benchmark(arguments.dataset)
+    report = run_benchmark(
+        dataset,
+        arguments.dataset,
+        cutoff=arguments.cutoff,
+        measured_runs_per_query=arguments.runs,
+        warmup_runs_per_query=arguments.warmup_runs,
+    )
+    _print_benchmark_report(report)
+    if arguments.output is not None:
+        write_report(report, arguments.output)
+        print(f"JSON report written to: {arguments.output}")
+    return 0
+
+
+def _print_benchmark_report(report: BenchmarkReport) -> None:
+    print(f"Benchmark: {report.benchmark_name}")
+    print(f"Dataset: {report.dataset_path}")
+    print(f"Documents: {report.document_count}")
+    print(f"Queries: {report.query_count}")
+    print(f"Cutoff: {report.cutoff}")
+    print(f"Vocabulary terms: {report.vocabulary_size}")
+    print(f"Index build time: {report.build_time_ms:.3f} ms")
+    print(
+        f"Serialized index size: {report.index_size_bytes} bytes "
+        f"({_format_bytes(report.index_size_bytes)})"
+    )
+    print(
+        "Peak traced Python memory: "
+        f"{report.peak_traced_memory_bytes} bytes "
+        f"({_format_bytes(report.peak_traced_memory_bytes)})"
+    )
+    print(
+        "Latency sampling: "
+        f"{report.measured_runs_per_query} measured + "
+        f"{report.warmup_runs_per_query} warmup runs per query"
+    )
+    print()
+
+    precision_label = f"P@{report.cutoff}"
+    recall_label = f"R@{report.cutoff}"
+    mrr_label = f"MRR@{report.cutoff}"
+    ndcg_label = f"nDCG@{report.cutoff}"
+    print(
+        f"{'Strategy':<10} {precision_label:>8} {recall_label:>8} "
+        f"{mrr_label:>8} {ndcg_label:>8} {'Median ms':>11} {'P95 ms':>11}"
+    )
+    print("-" * 78)
+    for result in report.strategies:
+        summary = result.evaluation.summary
+        print(
+            f"{result.evaluation.strategy:<10} "
+            f"{summary.mean_precision_at_k:>8.3f} "
+            f"{summary.mean_recall_at_k:>8.3f} "
+            f"{summary.mean_reciprocal_rank_at_k:>8.3f} "
+            f"{summary.mean_ndcg_at_k:>8.3f} "
+            f"{result.median_query_latency_ms:>11.4f} "
+            f"{result.p95_query_latency_ms:>11.4f}"
+        )
+
+
+def _format_bytes(byte_count: int) -> str:
+    if byte_count < 1024:
+        return f"{byte_count} B"
+    if byte_count < 1024 * 1024:
+        return f"{byte_count / 1024:.2f} KiB"
+    return f"{byte_count / (1024 * 1024):.2f} MiB"
 
 
 def _handle_serve(arguments: argparse.Namespace) -> int:

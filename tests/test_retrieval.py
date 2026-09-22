@@ -5,7 +5,7 @@ import unittest
 
 from grounded_search.indexing import build_index
 from grounded_search.models import Chunk
-from grounded_search.retrieval import bm25_scores, search, tfidf_scores
+from grounded_search.retrieval import bm25_scores, keyword_scores, search, tfidf_scores
 
 
 def make_chunk(chunk_id: str, source: str, text: str) -> Chunk:
@@ -22,6 +22,19 @@ def make_chunk(chunk_id: str, source: str, text: str) -> Chunk:
 
 
 class RetrievalTests(unittest.TestCase):
+    def test_keyword_scores_measure_unique_query_term_coverage(self) -> None:
+        index = build_index(
+            [
+                make_chunk("two_terms", "two.txt", "Python Python API"),
+                make_chunk("one_term", "one.txt", "Python SQL"),
+            ]
+        )
+
+        scores = keyword_scores(index, "python python API missing")
+
+        self.assertAlmostEqual(scores[0], 2 / 3)
+        self.assertAlmostEqual(scores[1], 1 / 3)
+
     def test_tfidf_cosine_matches_a_hand_calculated_example(self) -> None:
         index = build_index(
             [
@@ -87,6 +100,7 @@ class RetrievalTests(unittest.TestCase):
         index = build_index([make_chunk("known", "known.txt", "python service")])
 
         self.assertEqual(search(index, "cobol mainframe"), [])
+        self.assertEqual(keyword_scores(index, "cobol"), (0.0,))
         self.assertEqual(tfidf_scores(index, "cobol"), (0.0,))
         self.assertEqual(bm25_scores(index, "cobol"), (0.0,))
 
@@ -94,6 +108,7 @@ class RetrievalTests(unittest.TestCase):
         index = build_index([make_chunk("known", "known.txt", "python service")])
         invalid_calls = [
             lambda: search(index, "---"),
+            lambda: keyword_scores(index, "---"),
             lambda: search(index, "python", limit=0),
             lambda: search(index, "python", min_score=1.1),
             lambda: search(index, "python", tfidf_weight=0, bm25_weight=0),
